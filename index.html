@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,9 +34,6 @@
       font-size: 17px;
       margin-top: 12px;
     }
-    button:disabled {
-      opacity: 0.5;
-    }
     #joinBtn {
       display: none;
       background: #168a52;
@@ -55,9 +53,10 @@
   </div>
 
   <script>
-    const WORKER = "https://lively-shape-4081.goyalaskar9480.workers.dev";
-    const tg = window.Telegram.WebApp;
+    const WORKER =
+      "https://lively-shape-4081.goyalaskar9480.workers.dev";
 
+    const tg = window.Telegram.WebApp;
     tg.ready();
     tg.expand();
 
@@ -65,25 +64,53 @@
     const joinBtn = document.getElementById("joinBtn");
     const statusText = document.getElementById("status");
 
-    let ymid = "";
+    async function checkReward(ymid) {
+      for (let i = 0; i < 30; i++) {
+        const url = WORKER + "/check-ad?ymid=" +
+          encodeURIComponent(ymid) + "&initData=" +
+          encodeURIComponent(tg.initData);
+
+        const response = await fetch(url);
+        const result = await response.json();
+
+        if (result.verified && result.channel_link) {
+          joinBtn.style.display = "block";
+          joinBtn.onclick = () => {
+            tg.openTelegramLink(result.channel_link);
+          };
+          statusText.textContent =
+            "Ad verified! You can now join VA SERIES 1.";
+          watchBtn.style.display = "none";
+          return true;
+        }
+
+        await new Promise(resolve =>
+          setTimeout(resolve, 2000)
+        );
+      }
+
+      return false;
+    }
 
     watchBtn.addEventListener("click", async () => {
-      const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-
-      if (!tg.initData || !user) {
-        statusText.textContent = "Please open this app from Telegram.";
+      if (!tg.initData || !tg.initDataUnsafe?.user) {
+        statusText.textContent =
+          "Please open this app from Telegram.";
         return;
       }
 
       if (typeof window.show_12416176 !== "function") {
-        statusText.textContent = "Advertisement is loading. Please try again.";
+        statusText.textContent =
+          "Advertisement is loading. Please try again.";
         return;
       }
 
       watchBtn.disabled = true;
-      statusText.textContent = "Please watch the advertisement completely.";
+      statusText.textContent =
+        "Please watch the advertisement completely.";
 
-      ymid = "tg" + user.id + "_" + Date.now();
+      const ymid =
+        "tg-" + tg.initDataUnsafe.user.id + "-" + Date.now();
 
       try {
         await window.show_12416176({
@@ -91,32 +118,18 @@
           requestVar: "unlock_channel"
         });
 
-        statusText.textContent = "Checking ad confirmation. Please wait...";
+        statusText.textContent =
+          "Checking Monetag confirmation. Please wait...";
 
-        for (let i = 0; i < 15; i++) {
-          const url = WORKER + "/check-ad?ymid=" +
-            encodeURIComponent(ymid) + "&initData=" +
-            encodeURIComponent(tg.initData);
+        const verified = await checkReward(ymid);
 
-          const response = await fetch(url);
-          const result = await response.json();
-
-          if (result.verified && result.channel_link) {
-            joinBtn.style.display = "block";
-            joinBtn.onclick = () => {
-              tg.openTelegramLink(result.channel_link);
-            };
-            statusText.textContent = "Ad verified! You can now join the channel.";
-            watchBtn.style.display = "none";
-            return;
-          }
-
-          await new Promise(resolve => setTimeout(resolve, 2000));
+        if (!verified) {
+          statusText.textContent =
+            "Confirmation is pending. Please try again shortly.";
         }
-
-        statusText.textContent = "Ad confirmation is pending. Please try again shortly.";
       } catch (error) {
-        statusText.textContent = "Ad could not be verified. Please try again.";
+        statusText.textContent =
+          "Ad verification failed. Please try again.";
       }
 
       watchBtn.disabled = false;
