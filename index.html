@@ -1,51 +1,126 @@
-<!DOCTYPE html>  <html lang="en">  
-<head>  
-  <meta charset="UTF-8">  
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">  
-  <title>Sitaram Ad Join</title>  
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>  <script src="https://libtl.com/sdk.js" data-zone="12416176" data-sdk="show_12416176"></script>
-  <style>  
-    body {  
-      background: #101827;  
-      color: white;  
-      font-family: Arial, sans-serif;  
-      text-align: center;  
-      padding: 35px 18px;  
-    }  
-    .card {  
-      background: #1e293b;  
-      padding: 28px 18px;  
-      border-radius: 18px;  
-      max-width: 400px;  
-      margin: 50px auto;  
-    }  
-    button {  
-      background: #6750d8;  
-      color: white;  
-      border: 0;  
-      border-radius: 10px;  
-      padding: 15px;  
-      width: 100%;  
-      font-size: 17px;  
-    }  
-    button:disabled {  
-      opacity: .5;  
-    }  
-  </style>  
-</head>  
-<body>  
-  <div class="card">  
-    <h1>🙏 Radhe Radhe</h1>  
-    <h2>Sitaram Ad Join</h2>  
-    <p>Watch the advertisement to unlock access.</p>  
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sitaram Ad Join</title>
+
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://libtl.com/sdk.js" data-zone="12416176" data-sdk="show_12416176"></script>
+
+  <style>
+    body {
+      background: #101827;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 35px 18px;
+    }
+    .card {
+      background: #1e293b;
+      padding: 28px 18px;
+      border-radius: 18px;
+      max-width: 400px;
+      margin: 50px auto;
+    }
+    button {
+      background: #6750d8;
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      padding: 15px;
+      width: 100%;
+      font-size: 17px;
+      margin-top: 12px;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    #joinBtn {
+      display: none;
+      background: #168a52;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>🙏 Radhe Radhe</h1>
+    <h2>Sitaram Ad Join</h2>
+    <p>Watch the advertisement to unlock VA SERIES 1.</p>
+
     <button id="watchBtn">Watch Ad & Unlock Channel</button>
-     <p id="status">Watch an ad to unlock access.</p>
-  </div>  
-  <script>  
-    if (window.Telegram && Telegram.WebApp) {  
-      Telegram.WebApp.ready();  
-      Telegram.WebApp.expand();  
-    }  
-  </script>  
-</body>  
-</html>  
+    <p id="status">Tap the button to watch an ad.</p>
+    <button id="joinBtn">Join VA SERIES 1</button>
+  </div>
+
+  <script>
+    const WORKER = "https://lively-shape-4081.goyalaskar9480.workers.dev";
+    const tg = window.Telegram.WebApp;
+
+    tg.ready();
+    tg.expand();
+
+    const watchBtn = document.getElementById("watchBtn");
+    const joinBtn = document.getElementById("joinBtn");
+    const statusText = document.getElementById("status");
+
+    let ymid = "";
+
+    watchBtn.addEventListener("click", async () => {
+      const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+
+      if (!tg.initData || !user) {
+        statusText.textContent = "Please open this app from Telegram.";
+        return;
+      }
+
+      if (typeof window.show_12416176 !== "function") {
+        statusText.textContent = "Advertisement is loading. Please try again.";
+        return;
+      }
+
+      watchBtn.disabled = true;
+      statusText.textContent = "Please watch the advertisement completely.";
+
+      ymid = "tg" + user.id + "_" + Date.now();
+
+      try {
+        await window.show_12416176({
+          ymid: ymid,
+          requestVar: "unlock_channel"
+        });
+
+        statusText.textContent = "Checking ad confirmation. Please wait...";
+
+        for (let i = 0; i < 15; i++) {
+          const url = WORKER + "/check-ad?ymid=" +
+            encodeURIComponent(ymid) + "&initData=" +
+            encodeURIComponent(tg.initData);
+
+          const response = await fetch(url);
+          const result = await response.json();
+
+          if (result.verified && result.channel_link) {
+            joinBtn.style.display = "block";
+            joinBtn.onclick = () => {
+              tg.openTelegramLink(result.channel_link);
+            };
+            statusText.textContent = "Ad verified! You can now join the channel.";
+            watchBtn.style.display = "none";
+            return;
+          }
+
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+
+        statusText.textContent = "Ad confirmation is pending. Please try again shortly.";
+      } catch (error) {
+        statusText.textContent = "Ad could not be verified. Please try again.";
+      }
+
+      watchBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
